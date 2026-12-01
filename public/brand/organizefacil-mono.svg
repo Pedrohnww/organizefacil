@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="OrganizeFácil" fill="none" stroke="#000000">
+  <path d="M53.25 26.31A22 22 0 1 1 37.69 10.75" stroke-width="7" stroke-linecap="round"/>
+  <path d="M19 41 L28 31 L35 37 L50 20" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M42 18.5 H51.5 V28" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="68" y="42" stroke="none" fill="#000000" font-family="'Plus Jakarta Sans', Manrope, Inter, system-ui, sans-serif" font-size="29" font-weight="800" letter-spacing="-0.6">OrganizeFácil</text>
+</svg>
