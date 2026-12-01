@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
 import { AccessBanner } from "@/components/layout/access-banner";
-import { AppNav } from "@/components/layout/app-nav";
+import { AppNav, AppNavList } from "@/components/layout/app-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { UserMenu } from "@/components/layout/user-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -28,7 +28,9 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
             <Logo />
           </Link>
           <div className="flex-1 overflow-y-auto">
-            <AppNav />
+            <Suspense fallback={<AppNavList pathname="" />}>
+              <AppNav />
+            </Suspense>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col">

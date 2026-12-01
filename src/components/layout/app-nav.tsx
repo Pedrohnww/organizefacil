@@ -5,8 +5,12 @@ import { usePathname } from "next/navigation";
 import { appNav } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
-export const AppNav = ({ onNavigate }: { onNavigate?: () => void }) => {
-  const pathname = usePathname();
+export const AppNav = ({ onNavigate }: { onNavigate?: () => void }) => (
+  <AppNavList pathname={usePathname()} onNavigate={onNavigate} />
+);
+
+/** Lista do menu; sem pathname (durante o carregamento) nenhum item fica ativo. */
+export const AppNavList = ({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) => {
   return (
     <nav aria-label="Menu do app" className="space-y-0.5">
       {appNav.map(({ href, label, icon: Icon, ready }) => {

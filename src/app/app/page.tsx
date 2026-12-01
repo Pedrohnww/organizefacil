@@ -1,66 +1,219 @@
-import { ArrowDownCircle, ArrowUpCircle, PiggyBank, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDownCircle, ArrowUpCircle, BellRing, PiggyBank, Plus, Target, Wallet } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { CategoryDonut, EvolutionChart } from "@/components/finance/charts";
+import { MonthNav } from "@/components/finance/month-nav";
 import { Alert } from "@/components/ui/alert";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { buildAlerts } from "@/lib/alerts";
+import { getDashboard, getOverdueCount, getUpcomingBills } from "@/lib/data/finance";
+import { addDays, monthLabel, parseMonth, shortMonthLabel, todayISO } from "@/lib/dates";
 import { formatCents } from "@/lib/format";
 import { getSession } from "@/lib/session";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Painel" };
 
-const cards = [
-  { label: "Saldo atual", icon: Wallet, tone: "text-foreground" },
-  { label: "Receitas do mês", icon: ArrowUpCircle, tone: "text-income" },
-  { label: "Despesas do mês", icon: ArrowDownCircle, tone: "text-expense" },
-  { label: "Sobra até o fim do mês", icon: PiggyBank, tone: "text-foreground" },
-];
+const StatCard = ({
+  label,
+  value,
+  icon: Icon,
+  tone,
+  hint,
+}: {
+  label: string;
+  value: number;
+  icon: typeof Wallet;
+  tone?: string;
+  hint?: string;
+}) => (
+  <Card className="p-5">
+    <div className="flex items-center justify-between text-sm text-muted-foreground">
+      {label}
+      <Icon className={cn("size-5", tone)} aria-hidden />
+    </div>
+    <p className={cn("mt-3 text-2xl font-bold tabular", tone, value < 0 && "text-expense")}>{formatCents(value)}</p>
+    {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
+  </Card>
+);
 
-const Greeting = async ({ searchParams }: Pick<PageProps<"/app">, "searchParams">) => {
-  const [session, params] = await Promise.all([getSession(), searchParams]);
-  const firstName = session.name.split(" ")[0];
-  return (
-    <>
-      {params.aviso === "senha-alterada" && <Alert tone="success">Sua senha foi alterada.</Alert>}
-      <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-        {firstName ? `Olá, ${firstName}` : "Olá"}
-      </h1>
-    </>
-  );
+const alertStyles = {
+  danger: "border-destructive/30 bg-destructive-soft text-destructive",
+  warning: "border-warning/30 bg-warning-soft text-warning",
+  info: "border-border bg-muted text-foreground",
 };
 
-// Os números reais chegam na etapa (b), junto com lançamentos e contas.
-export default function DashboardPage({ searchParams }: PageProps<"/app">) {
+const Dashboard = async ({ searchParams }: Pick<PageProps<"/app">, "searchParams">) => {
+  const params = await searchParams;
+  const today = todayISO();
+  const month = parseMonth(typeof params.mes === "string" ? params.mes : undefined);
+  const isCurrentMonth = month === today.slice(0, 7);
+
+  const [session, dashboard, upcoming, overdueCount] = await Promise.all([
+    getSession(),
+    getDashboard(month),
+    getUpcomingBills(today, addDays(today, 3)),
+    getOverdueCount(today),
+  ]);
+  const { summary, byCategory, evolution } = dashboard;
+  const firstName = session.name.split(" ")[0];
+  const alerts = buildAlerts({ today, upcoming, overdueCount, leftoverCents: summary.leftover, isCurrentMonth });
+  const hasMonthData = summary.incomePaid + summary.expensePaid + summary.incomePending + summary.expensePending > 0;
+  const hasHistory = evolution.some((p) => p.income + p.expense > 0);
+
   return (
     <div className="space-y-6">
-      <div className="space-y-1">
-        <Suspense fallback={<Skeleton className="h-9 w-48" />}>
-          <Greeting searchParams={searchParams} />
-        </Suspense>
-        <p className="text-muted-foreground">Aqui está o resumo do seu mês.</p>
+      {params.aviso === "senha-alterada" && <Alert tone="success">Sua senha foi alterada.</Alert>}
+
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{firstName ? `Olá, ${firstName}` : "Olá"}</h1>
+          <p className="text-muted-foreground">
+            Resumo de <span className="capitalize">{monthLabel(month)}</span>.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <MonthNav month={month} basePath="/app" />
+          {session.access.canWrite && (
+            <Button asChild>
+              <Link href="/app/lancamentos/novo"><Plus aria-hidden /> Lançar</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ label, icon: Icon, tone }) => (
-          <Card key={label} className="p-5">
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              {label}
-              <Icon className={`size-5 ${tone}`} aria-hidden />
-            </div>
-            <p className={`mt-3 text-2xl font-bold tabular ${tone}`}>{formatCents(0)}</p>
-          </Card>
-        ))}
+        <StatCard label="Saldo atual" value={summary.balance} icon={Wallet} hint="Soma das suas contas hoje" />
+        <StatCard
+          label="Receitas do mês"
+          value={summary.incomePaid}
+          icon={ArrowUpCircle}
+          tone="text-income"
+          hint={summary.incomePending ? `+ ${formatCents(summary.incomePending)} a receber` : undefined}
+        />
+        <StatCard
+          label="Despesas do mês"
+          value={summary.expensePaid}
+          icon={ArrowDownCircle}
+          tone="text-expense"
+          hint={summary.expensePending ? `+ ${formatCents(summary.expensePending)} a pagar` : undefined}
+        />
+        <StatCard
+          label="Sobra até o fim do mês"
+          value={summary.leftover}
+          icon={PiggyBank}
+          hint="Saldo + a receber − a pagar no mês"
+        />
       </div>
 
-      <Card className="flex flex-col items-center py-12 text-center">
-        <div className="grid size-14 place-items-center rounded-2xl bg-primary-soft text-primary">
-          <Wallet className="size-7" aria-hidden />
-        </div>
-        <h2 className="mt-4 text-lg font-bold">Seu painel ganha vida com os primeiros lançamentos</h2>
-        <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          Em breve você vai poder cadastrar contas, receitas e despesas e ver gráficos por categoria aqui.
-        </p>
+      {alerts.length > 0 && (
+        <section aria-labelledby="alertas" className="space-y-2">
+          <h2 id="alertas" className="flex items-center gap-2 text-sm font-semibold">
+            <BellRing className="size-4" aria-hidden /> Alertas
+          </h2>
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {alerts.map((alert) => (
+              <li key={alert.id}>
+                {alert.href ? (
+                  <Link href={alert.href} className={cn("flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm font-medium hover:opacity-90", alertStyles[alert.tone])}>
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {alert.text}
+                  </Link>
+                ) : (
+                  <p className={cn("flex items-start gap-2 rounded-xl border px-3.5 py-3 text-sm font-medium", alertStyles[alert.tone])}>
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden /> {alert.text}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="space-y-4">
+          <div>
+            <CardTitle className="text-base">Gastos por categoria</CardTitle>
+            <CardDescription>Despesas de <span className="capitalize">{monthLabel(month)}</span>, pagas e a pagar.</CardDescription>
+          </div>
+          {byCategory.length > 0 ? (
+            <CategoryDonut data={byCategory} />
+          ) : (
+            <EmptyState
+              icon={Wallet}
+              title="Sem despesas neste mês"
+              description="Quando você registrar despesas, elas aparecem aqui divididas por categoria."
+              className="py-6"
+            />
+          )}
+        </Card>
+
+        <Card className="space-y-4">
+          <div>
+            <CardTitle className="text-base">Evolução de 6 meses</CardTitle>
+            <CardDescription>Receitas e despesas mês a mês.</CardDescription>
+          </div>
+          {hasHistory ? (
+            <EvolutionChart
+              data={evolution.map((p) => ({ label: shortMonthLabel(p.month), income: p.income, expense: p.expense }))}
+            />
+          ) : (
+            <EmptyState icon={ArrowUpCircle} title="Seu histórico começa agora" description="A linha do tempo aparece conforme você registra os meses." className="py-6" />
+          )}
+        </Card>
+      </div>
+
+      <Card className="space-y-2">
+        <CardTitle className="text-base">Orçamento planejado x realizado</CardTitle>
+        <EmptyState
+          icon={Target}
+          title="Orçamento por categoria chega na próxima etapa"
+          description="Você vai definir limites por categoria e acompanhar aqui quanto já gastou de cada um."
+          className="py-6"
+        />
       </Card>
+
+      {!hasMonthData && session.access.canWrite && (
+        <Card className="p-0">
+          <EmptyState
+            icon={Plus}
+            title="Comece registrando seus gastos"
+            description="Cadastre suas contas e lance receitas e despesas. Seu painel se monta sozinho."
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button asChild><Link href="/app/lancamentos/novo">Novo lançamento</Link></Button>
+                <Button asChild variant="outline"><Link href="/app/contas">Minhas contas</Link></Button>
+              </div>
+            }
+          />
+        </Card>
+      )}
     </div>
+  );
+};
+
+const DashboardSkeleton = () => (
+  <div className="space-y-6" role="status" aria-label="Carregando painel">
+    <Skeleton className="h-9 w-56" />
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {[1, 2, 3, 4].map((i) => (
+        <Skeleton key={i} className="h-28" />
+      ))}
+    </div>
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Skeleton className="h-72" />
+      <Skeleton className="h-72" />
+    </div>
+  </div>
+);
+
+export default function DashboardPage({ searchParams }: PageProps<"/app">) {
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <Dashboard searchParams={searchParams} />
+    </Suspense>
   );
 }
