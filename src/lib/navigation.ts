@@ -18,8 +18,8 @@ export type NavItem = { href: string; label: string; icon: LucideIcon; ready: bo
 /** `ready: false` aparece como "em breve" até a etapa correspondente. */
 export const appNav: NavItem[] = [
   { href: "/app", label: "Painel", icon: LayoutDashboard, ready: true },
-  { href: "/app/lancamentos", label: "Lançamentos", icon: Receipt, ready: false },
-  { href: "/app/contas", label: "Contas", icon: Wallet, ready: false },
+  { href: "/app/lancamentos", label: "Lançamentos", icon: Receipt, ready: true },
+  { href: "/app/contas", label: "Contas", icon: Wallet, ready: true },
   { href: "/app/cartoes", label: "Cartões", icon: CreditCard, ready: false },
   { href: "/app/orcamento", label: "Orçamento", icon: PiggyBank, ready: false },
   { href: "/app/agenda", label: "Contas a pagar", icon: CalendarClock, ready: false },

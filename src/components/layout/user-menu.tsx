@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { LogOut, Settings, ShieldCheck } from "lucide-react";
+import { LogOut, ShieldCheck, Tags } from "lucide-react";
 import Link from "next/link";
 
 const itemClass =
@@ -40,8 +40,10 @@ export const UserMenu = ({ name, email }: { name: string; email: string }) => {
               <ShieldCheck className="size-4" aria-hidden /> Segurança e acesso
             </Link>
           </Dropdown.Item>
-          <Dropdown.Item disabled className={`${itemClass} opacity-60`}>
-            <Settings className="size-4" aria-hidden /> Configurações (em breve)
+          <Dropdown.Item asChild className={itemClass}>
+            <Link href="/app/configuracoes/categorias">
+              <Tags className="size-4" aria-hidden /> Categorias
+            </Link>
           </Dropdown.Item>
           <Dropdown.Separator className="my-1 h-px bg-border" />
           <form action="/auth/sair" method="post">

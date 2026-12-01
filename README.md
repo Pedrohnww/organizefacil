@@ -8,7 +8,7 @@ Stack: Next.js 16 (App Router, Cache Components) + TypeScript + Tailwind 4, Supa
 
 1. Instale as dependências: `npm install`
 2. Copie `.env.example` para `.env.local` e preencha as chaves do Supabase.
-3. Aplique a migração em `supabase/migrations/` no seu projeto Supabase (SQL Editor ou `supabase db push`).
+3. Aplique as migrações de `supabase/migrations/`, em ordem, no seu projeto Supabase (SQL Editor ou `supabase db push`). Elas também criam o bucket privado `comprovantes` no Storage.
 4. `npm run dev` e abra http://localhost:3000
 
 ### Configuração do Supabase Auth
@@ -32,8 +32,8 @@ Testes de RLS do banco (Postgres puro, sem Supabase):
 
 ```bash
 psql "$DATABASE_URL" -f supabase/tests/stub_supabase_auth.sql   # só em banco de teste vazio
-psql "$DATABASE_URL" -f supabase/migrations/20261201000000_base.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/base_rls.sql
+for f in supabase/migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
+for f in supabase/tests/*_rls.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
 ```
 
 ## Regras do projeto
