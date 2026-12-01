@@ -55,8 +55,8 @@ export const transactionSchema = z
     }
     if (data.repeat === "parcelado" && (data.count < 2 || data.count > 72))
       ctx.addIssue({ code: "custom", path: ["count"], message: "De 2 a 72 parcelas." });
-    if (data.repeat === "recorrente" && (data.count < 2 || data.count > 60))
-      ctx.addIssue({ code: "custom", path: ["count"], message: "De 2 a 60 repetições." });
+    if (data.repeat === "recorrente" && (data.count < 1 || data.count > 60))
+      ctx.addIssue({ code: "custom", path: ["count"], message: "De 1 a 60 vezes." });
   });
 
 export type TransactionInput = z.infer<typeof transactionSchema>;

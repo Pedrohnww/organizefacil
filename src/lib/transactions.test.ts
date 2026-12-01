@@ -52,6 +52,11 @@ describe("buildSeries", () => {
     expect(weekly.every((s) => s.amountCents === 5000)).toBe(true);
   });
 
+  it("recorrente aceita uma única vez", () => {
+    const once = buildSeries({ date: "2026-12-01", amountCents: 5000, repeat: "recorrente", count: 1, frequency: "mensal" });
+    expect(once).toEqual([{ date: "2026-12-01", amountCents: 5000, number: 1, total: 1 }]);
+  });
+
   it("único gera um lançamento", () => {
     expect(buildSeries({ date: "2026-12-01", amountCents: 1, repeat: "nao", count: 1, frequency: "mensal" })).toHaveLength(1);
   });
@@ -96,5 +101,9 @@ describe("formulário de lançamento", () => {
   it("parcelado exige de 2 a 72 parcelas", () => {
     expect(transactionSchema.safeParse({ ...base, repeat: "parcelado", count: "1" }).success).toBe(false);
     expect(transactionSchema.safeParse({ ...base, repeat: "parcelado", count: "12" }).success).toBe(true);
+    expect(transactionSchema.safeParse({ ...base, repeat: "recorrente", count: "1" }).success).toBe(true);
+    expect(transactionSchema.safeParse({ ...base, repeat: "recorrente", count: "0" }).success).toBe(false);
+    expect(transactionSchema.safeParse({ ...base, repeat: "recorrente", count: "60" }).success).toBe(true);
+    expect(transactionSchema.safeParse({ ...base, repeat: "recorrente", count: "61" }).success).toBe(false);
   });
 });
