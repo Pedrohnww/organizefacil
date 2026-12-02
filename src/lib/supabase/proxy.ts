@@ -58,6 +58,7 @@ export const updateSession = async (request: NextRequest) => {
     const { data: subscription } = await supabase
       .from("subscriptions")
       .select("status, trial_ends_at, current_period_end")
+      .eq("user_id", String(data?.claims?.sub))
       .maybeSingle();
     const access = getAccessState(
       subscription
@@ -68,10 +69,8 @@ export const updateSession = async (request: NextRequest) => {
           }
         : null,
     );
-    // O admin modera depoimentos mesmo sem assinatura própria.
-    const isAdminArea = pathname.startsWith("/app/admin/");
-    const isAdmin =
-      !access.canWrite && isAdminArea && (await supabase.rpc("is_admin")).data === true;
+    // O admin tem acesso completo mesmo sem assinatura própria.
+    const isAdmin = !access.canWrite && (await supabase.rpc("is_admin")).data === true;
     if (!access.canWrite && !isAdmin) {
       return NextResponse.json(
         { error: "Sua conta está em modo leitura. Assine para voltar a editar seus dados." },

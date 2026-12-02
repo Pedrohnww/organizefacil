@@ -31,11 +31,15 @@ const notices: Record<string, { tone: "success" | "error"; text: string }> = {
 const paymentLabels: Record<string, string> = { aprovado: "Pago", recusado: "Recusado", pendente: "Pendente", estornado: "Estornado" };
 
 const SubscriptionView = async ({ searchParams }: Pick<PageProps<"/app/assinatura">, "searchParams">) => {
-  const [params, { access }] = await Promise.all([searchParams, getSession()]);
+  const [params, { access, userId }] = await Promise.all([searchParams, getSession()]);
   const supabase = await createClient();
   const [{ data: subscription }, { data: payments }] = await Promise.all([
-    supabase.from("subscriptions").select("status, gateway_subscription_id, card_brand, card_last4, cancel_at_period_end").maybeSingle(),
-    supabase.from("payments").select("id, amount_cents, status, paid_at, created_at").order("created_at", { ascending: false }).limit(12),
+    supabase
+      .from("subscriptions")
+      .select("status, gateway_subscription_id, card_brand, card_last4, cancel_at_period_end")
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase.from("payments").select("id, amount_cents, status, paid_at, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(12),
   ]);
   const price = formatCents(Number(process.env.NEXT_PUBLIC_PLAN_PRICE_CENTS ?? 3500));
   const enabled = mercadoPagoEnabled();

@@ -94,5 +94,15 @@ begin
           from public.subscriptions where user_id = '00000000-0000-0000-0000-0000000000c1'), 'teste não foi estendido';
 end $$;
 
+-- Admin com teste vencido continua podendo escrever; usuário comum com teste vencido não.
+update public.subscriptions set status = 'expired', trial_ends_at = now() - interval '1 day'
+  where user_id in ('00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-0000000000b1');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1"}', true);
+do $$ begin assert public.can_write(), 'admin ficou em modo leitura'; end $$;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b1"}', true);
+do $$ begin assert not public.can_write(), 'usuário com teste vencido conseguiu escrever'; end $$;
+reset role;
+
 select 'painel_admin_rls: todos os testes passaram' as resultado;
 rollback;
