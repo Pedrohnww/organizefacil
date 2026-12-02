@@ -28,3 +28,13 @@ export const parseBRLToCents = (input: string): number | null => {
 /** Data no formato dd/mm/aaaa, no fuso de São Paulo. */
 export const formatDate = (date: Date | string): string =>
   dateFormatter.format(typeof date === "string" ? new Date(date) : date);
+
+/** Centavos no formato do campo de valor ("1.234,56"), sem o "R$". */
+export const centsToInput = (cents: number): string =>
+  formatCents(Math.abs(cents)).replace(/^R\$\s?/, "").replace(/\s/g, "");
+
+/** Pontos-base no formato "1,99" (percentual com duas casas). */
+export const bpsToInput = (bps: number): string => `${Math.floor(bps / 100)},${String(bps % 100).padStart(2, "0")}`;
+
+/** "2026-12-05" -> "05/12/2026", sem passar por fuso horário. */
+export const formatISODate = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;

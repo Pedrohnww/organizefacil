@@ -12,13 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { FormSkeleton } from "@/components/ui/skeleton";
 import { getTransaction } from "@/lib/data/finance";
-import { formatCents } from "@/lib/format";
+import { centsToInput } from "@/lib/format";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Editar lançamento" };
 
-const centsToInput = (cents: number) => formatCents(cents).replace(/^R\$\s?/, "").replace(/\s/g, "");
 
 const EditTransaction = async ({ params, searchParams }: Pick<PageProps<"/app/lancamentos/[id]">, "params" | "searchParams">) => {
   const [{ id }, query] = await Promise.all([params, searchParams]);
@@ -48,7 +47,7 @@ const EditTransaction = async ({ params, searchParams }: Pick<PageProps<"/app/la
             amount: centsToInput(transaction.amount_cents),
             date: transaction.date,
             description: transaction.description,
-            accountId: transaction.account_id,
+            accountId: transaction.card_id ? `card:${transaction.card_id}` : (transaction.account_id ?? ""),
             toAccountId: transaction.to_account_id ?? undefined,
             categoryId: transaction.category_id ?? undefined,
             paid: transaction.status === "pago",
@@ -61,6 +60,7 @@ const EditTransaction = async ({ params, searchParams }: Pick<PageProps<"/app/la
                 : undefined,
           }}
           accounts={options.accounts}
+          cards={options.cards}
           categories={options.categories}
           tagSuggestions={options.tags}
         />

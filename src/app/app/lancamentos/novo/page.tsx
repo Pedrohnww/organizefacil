@@ -31,11 +31,15 @@ const NewTransaction = async ({ searchParams }: Pick<PageProps<"/app/lancamentos
   const tipo = typeof params.tipo === "string" ? params.tipo : "";
   const kind: TransactionKind = tipo === "receita" || tipo === "transferencia" ? tipo : "despesa";
   const date = typeof params.data === "string" && isISODate(params.data) ? params.data : todayISO();
+  const conta = typeof params.conta === "string" ? params.conta : "";
+  const validSource =
+    options.accounts.some((a) => a.id === conta) || options.cards.some((c) => `card:${c.id}` === conta) ? conta : "";
 
   return (
     <TransactionForm
-      values={{ kind, amount: "", date, description: "", accountId: options.accounts[0]?.id ?? "", paid: date <= todayISO() }}
+      values={{ kind, amount: "", date, description: "", accountId: validSource || options.accounts[0]?.id || "", paid: date <= todayISO() }}
       accounts={options.accounts}
+      cards={options.cards}
       categories={options.categories}
       tagSuggestions={options.tags}
     />
