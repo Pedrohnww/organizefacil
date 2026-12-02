@@ -7,7 +7,7 @@ import { todayISO } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 import { buildSeries, defaultStatus, parseTags } from "@/lib/transactions";
 import { toFieldErrors } from "@/lib/validation/auth";
-import { transactionSchema } from "@/lib/validation/transaction";
+import { splitSource, transactionSchema } from "@/lib/validation/transaction";
 
 const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf"];
@@ -71,11 +71,13 @@ export const saveTransaction = async (_prev: ActionState, formData: FormData): P
   const today = todayISO();
   const tags = parseTags(input.tags);
 
+  const source = splitSource(input.accountId);
   const common = {
     kind: input.kind,
     description: input.description,
     notes: input.notes ?? null,
-    account_id: input.accountId,
+    account_id: source.accountId,
+    card_id: source.cardId,
     to_account_id: input.kind === "transferencia" ? input.toAccountId : null,
     category_id: input.kind === "transferencia" ? null : (input.categoryId ?? null),
   };
@@ -84,7 +86,13 @@ export const saveTransaction = async (_prev: ActionState, formData: FormData): P
     // Edição: altera só este lançamento (parcelas e repetições seguem independentes).
     const { data, error } = await supabase
       .from("transactions")
-      .update({ ...common, amount_cents: input.amount, date: input.date, status: input.paid ? "pago" : "pendente" })
+      .update({
+        ...common,
+        amount_cents: input.amount,
+        date: input.date,
+        // No cartão, quem marca como pago é o pagamento da fatura.
+        ...(source.cardId ? {} : { status: input.paid ? "pago" : "pendente" }),
+      })
       .eq("id", id)
       .select("id, household_id")
       .maybeSingle();
@@ -109,7 +117,13 @@ export const saveTransaction = async (_prev: ActionState, formData: FormData): P
     amount_cents: item.amountCents,
     date: item.date,
     // O primeiro segue o que a pessoa marcou; os futuros ficam pendentes.
-    status: item.number === 1 ? (input.paid ? "pago" : "pendente") : defaultStatus(item.date, today),
+    status: source.cardId
+      ? "pendente"
+      : item.number === 1
+        ? input.paid
+          ? "pago"
+          : "pendente"
+        : defaultStatus(item.date, today),
     installment_group_id: input.repeat === "parcelado" ? groupId : null,
     installment_number: input.repeat === "parcelado" ? item.number : null,
     installment_total: input.repeat === "parcelado" ? item.total : null,

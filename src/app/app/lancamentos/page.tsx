@@ -1,4 +1,4 @@
-import { CheckCircle2, Circle, Paperclip, Plus, Receipt, Search, X } from "lucide-react";
+import { CheckCircle2, Circle, Paperclip, Plus, Receipt, Search, Upload, X } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAccounts, getCategories, getTags, getTransactions, toCategoryTree, type Transaction } from "@/lib/data/finance";
+import { getCards } from "@/lib/data/organizers";
 import { dayLabel, parseMonth, todayISO } from "@/lib/dates";
 import { formatCents } from "@/lib/format";
 import { getSession } from "@/lib/session";
@@ -27,6 +28,7 @@ const notices: Record<string, string> = {
   serie: "Lançamentos criados. Os próximos aparecem nos meses seguintes como pendentes.",
   salvo: "Alterações salvas.",
   excluido: "Lançamento excluído.",
+  importado: "Extrato importado.",
 };
 
 const uuid = z.uuid();
@@ -54,29 +56,39 @@ const TransactionsView = async ({ searchParams }: Pick<PageProps<"/app/lancament
     kind,
     status,
     accountId: pickId(params.conta),
+    cardId: pickId(params.cartao),
     categoryId: pickId(params.categoria),
     tagId: pickId(params.tag),
     search: pick(params.busca)?.slice(0, 60),
   };
 
-  const [session, accounts, categories, tags, transactions] = await Promise.all([
+  const [session, accounts, cards, categories, tags, transactions] = await Promise.all([
     getSession(),
     getAccounts(),
+    getCards(),
     getCategories(),
     getTags(),
     getTransactions(filters),
   ]);
 
-  const accountName = new Map(accounts.map((a) => [a.id, a.name]));
+  const accountName = new Map<string | null, string>(accounts.map((a) => [a.id, a.name]));
+  const cardName = new Map<string | null, string>(cards.map((c) => [c.id, c.name]));
   const categoryById = new Map(categories.map((c) => [c.id, c]));
   const tree = toCategoryTree(categories);
   const income = transactions.filter((t) => t.kind === "receita").reduce((sum, t) => sum + t.amount_cents, 0);
   const expense = transactions.filter((t) => t.kind === "despesa").reduce((sum, t) => sum + t.amount_cents, 0);
-  const hasFilters = Boolean(kind || status || filters.accountId || filters.categoryId || filters.tagId || filters.search);
-  const notice = notices[pick(params.aviso) ?? ""];
+  const hasFilters = Boolean(kind || status || filters.accountId || filters.cardId || filters.categoryId || filters.tagId || filters.search);
+  const aviso = pick(params.aviso) ?? "";
+  const imported = Number(pick(params.qtd) ?? "");
+  const notice =
+    aviso === "importado" && Number.isInteger(imported)
+      ? imported === 0
+        ? "Nada novo para importar: todos os lançamentos do arquivo já existiam."
+        : `${imported} ${imported === 1 ? "lançamento importado" : "lançamentos importados"}.`
+      : notices[aviso];
 
   const keep: Record<string, string> = {};
-  for (const key of ["tipo", "status", "conta", "categoria", "tag", "busca"]) {
+  for (const key of ["tipo", "status", "conta", "cartao", "categoria", "tag", "busca"]) {
     const v = pick(params[key]);
     if (v) keep[key] = v;
   }
@@ -88,11 +100,18 @@ const TransactionsView = async ({ searchParams }: Pick<PageProps<"/app/lancament
         description="Receitas, despesas e transferências do mês."
         actions={
           session.access.canWrite && (
-            <Button asChild>
-              <Link href={month === todayISO().slice(0, 7) ? "/app/lancamentos/novo" : `/app/lancamentos/novo?data=${month}-01`}>
-                <Plus aria-hidden /> Novo lançamento
-              </Link>
-            </Button>
+            <>
+              <Button asChild variant="outline">
+                <Link href="/app/lancamentos/importar">
+                  <Upload aria-hidden /> Importar extrato
+                </Link>
+              </Button>
+              <Button asChild>
+                <Link href={month === todayISO().slice(0, 7) ? "/app/lancamentos/novo" : `/app/lancamentos/novo?data=${month}-01`}>
+                  <Plus aria-hidden /> Novo lançamento
+                </Link>
+              </Button>
+            </>
           )
         }
       />
@@ -140,6 +159,17 @@ const TransactionsView = async ({ searchParams }: Pick<PageProps<"/app/lancament
             <option key={a.id} value={a.id}>{a.name}</option>
           ))}
         </Select>
+        {cards.length > 0 && (
+          <>
+            <label className="sr-only" htmlFor="f-cartao">Cartão</label>
+            <Select id="f-cartao" name="cartao" defaultValue={filters.cardId ?? ""}>
+              <option value="">Todos os cartões</option>
+              {cards.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </Select>
+          </>
+        )}
         <label className="sr-only" htmlFor="f-categoria">Categoria</label>
         <Select id="f-categoria" name="categoria" defaultValue={filters.categoryId ?? ""}>
           <option value="">Todas as categorias</option>
@@ -209,8 +239,8 @@ const TransactionsView = async ({ searchParams }: Pick<PageProps<"/app/lancament
                   const color = parent?.color ?? category?.color ?? "#94a3b8";
                   const meta = [
                     t.kind === "transferencia"
-                      ? `${accountName.get(t.account_id)} → ${t.to_account_id ? accountName.get(t.to_account_id) : ""}`
-                      : [category?.name ?? "Sem categoria", accountName.get(t.account_id)].join(" · "),
+                      ? `${accountName.get(t.account_id)} → ${t.to_account_id ? accountName.get(t.to_account_id) : `fatura ${cardName.get(t.card_id) ?? ""}`}`
+                      : [category?.name ?? "Sem categoria", t.card_id ? (cardName.get(t.card_id) ?? "Cartão") : accountName.get(t.account_id)].join(" · "),
                     t.installment_total ? `Parcela ${t.installment_number}/${t.installment_total}` : null,
                   ].filter(Boolean);
                   return (

@@ -30,4 +30,28 @@ describe("buildAlerts", () => {
   it("não prevê saldo de outros meses", () => {
     expect(buildAlerts({ today: "2026-12-01", upcoming: [], overdueCount: 0, leftoverCents: -1, isCurrentMonth: false })).toEqual([]);
   });
+  it("avisa orçamento estourado e fatura perto do vencimento", () => {
+    const alerts = buildAlerts({
+      today: "2026-12-10",
+      upcoming: [],
+      overdueCount: 0,
+      leftoverCents: 0,
+      isCurrentMonth: true,
+      budgets: [
+        { categoryId: "a", name: "Mercado", planned: 100000, spent: 85000, alertPercent: 80 },
+        { categoryId: "b", name: "Lazer", planned: 20000, spent: 25000, alertPercent: 80 },
+        { categoryId: "c", name: "Saúde", planned: 50000, spent: 1000, alertPercent: 80 },
+      ],
+      invoices: [
+        { cardId: "x", cardName: "Nubank", due: "2026-12-12", remainingCents: 30000 },
+        { cardId: "y", cardName: "Inter", due: "2026-12-30", remainingCents: 30000 },
+        { cardId: "z", cardName: "Itaú", due: "2026-12-11", remainingCents: 0 },
+      ],
+    });
+    expect(alerts.map((a) => normalize(a.text))).toEqual([
+      "A fatura do Nubank vence em 2 dias (R$ 300,00).",
+      "Você já usou 85% do orçamento de Mercado.",
+      "Você passou do orçamento de Lazer em R$ 50,00.",
+    ]);
+  });
 });

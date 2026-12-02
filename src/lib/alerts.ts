@@ -12,6 +12,8 @@ export const buildAlerts = (input: {
   overdueCount: number;
   leftoverCents: number;
   isCurrentMonth: boolean;
+  budgets?: { categoryId: string; name: string; planned: number; spent: number; alertPercent: number }[];
+  invoices?: { cardId: string; cardName: string; due: string; remainingCents: number }[];
 }): SmartAlert[] => {
   const alerts: SmartAlert[] = [];
 
@@ -34,6 +36,37 @@ export const buildAlerts = (input: {
       text: `${bill.description} ${dueText(daysBetween(input.today, bill.date))} (${formatCents(bill.amount_cents)}).`,
       href: `/app/lancamentos/${bill.id}`,
     });
+  }
+
+  for (const invoice of input.invoices ?? []) {
+    const days = daysBetween(input.today, invoice.due);
+    if (invoice.remainingCents <= 0 || days > 5) continue;
+    alerts.push({
+      id: `fatura-${invoice.cardId}`,
+      tone: days < 0 ? "danger" : "warning",
+      text:
+        days < 0
+          ? `A fatura do ${invoice.cardName} venceu e faltam ${formatCents(invoice.remainingCents)}.`
+          : `A fatura do ${invoice.cardName} ${dueText(days)} (${formatCents(invoice.remainingCents)}).`,
+      href: `/app/cartoes/${invoice.cardId}`,
+    });
+  }
+
+  if (input.isCurrentMonth) {
+    for (const budget of input.budgets ?? []) {
+      if (budget.planned <= 0) continue;
+      const percent = Math.floor((budget.spent * 100) / budget.planned);
+      if (percent < budget.alertPercent) continue;
+      alerts.push({
+        id: `orcamento-${budget.categoryId}`,
+        tone: percent >= 100 ? "danger" : "warning",
+        text:
+          percent >= 100
+            ? `Você passou do orçamento de ${budget.name} em ${formatCents(budget.spent - budget.planned)}.`
+            : `Você já usou ${percent}% do orçamento de ${budget.name}.`,
+        href: "/app/orcamento",
+      });
+    }
   }
 
   if (input.isCurrentMonth && input.leftoverCents < 0) {

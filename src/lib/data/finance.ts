@@ -44,7 +44,9 @@ export type Transaction = {
   description: string;
   notes: string | null;
   status: "pago" | "pendente";
-  account_id: string;
+  account_id: string | null;
+  card_id: string | null;
+  statement_month: string | null;
   to_account_id: string | null;
   category_id: string | null;
   installment_group_id: string | null;
@@ -102,6 +104,7 @@ export type TransactionFilters = {
   month: string;
   kind?: TransactionKind;
   accountId?: string;
+  cardId?: string;
   categoryId?: string;
   tagId?: string;
   search?: string;
@@ -109,7 +112,7 @@ export type TransactionFilters = {
 };
 
 const transactionColumns =
-  "id, kind, amount_cents, date, description, notes, status, account_id, to_account_id, category_id, installment_group_id, installment_number, installment_total, recurrence_group_id, attachment_path, transaction_tags(tags(id, name))";
+  "id, kind, amount_cents, date, description, notes, status, account_id, card_id, statement_month, to_account_id, category_id, installment_group_id, installment_number, installment_total, recurrence_group_id, attachment_path, transaction_tags(tags(id, name))";
 
 type RawTransaction = Omit<Transaction, "tags"> & {
   transaction_tags: { tags: { id: string; name: string } | null }[] | null;
@@ -141,6 +144,7 @@ export const getTransactions = async (filters: TransactionFilters): Promise<Tran
   if (filters.kind) query = query.eq("kind", filters.kind);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.accountId) query = query.or(`account_id.eq.${filters.accountId},to_account_id.eq.${filters.accountId}`);
+  if (filters.cardId) query = query.eq("card_id", filters.cardId);
   if (filters.categoryId) {
     // Filtrar por uma categoria principal inclui as subcategorias.
     const ids = [filters.categoryId, ...categories.filter((c) => c.parent_id === filters.categoryId).map((c) => c.id)];
@@ -214,6 +218,7 @@ export const getUpcomingBills = async (fromISO: string, toISO: string) => {
     .select("id, description, amount_cents, date")
     .eq("kind", "despesa")
     .eq("status", "pendente")
+    .is("card_id", null)
     .gte("date", fromISO)
     .lte("date", toISO)
     .order("date")
@@ -235,6 +240,7 @@ export const getOverdueCount = async (todayISO: string) => {
     .select("id", { count: "exact", head: true })
     .eq("kind", "despesa")
     .eq("status", "pendente")
+    .is("card_id", null)
     .lt("date", todayISO);
   if (error) throw error;
   return count ?? 0;

@@ -41,17 +41,21 @@ const kinds: { value: TransactionKind; label: string; icon: typeof Plus; active:
 export const TransactionForm = ({
   values,
   accounts,
+  cards = [],
   categories,
   tagSuggestions,
 }: {
   values: TransactionFormValues;
   accounts: Option[];
+  cards?: Option[];
   categories: CategoryGroup[];
   tagSuggestions: string[];
 }) => {
   const [state, action, pending] = useActionState<ActionState, FormData>(saveTransaction, {});
   const [kind, setKind] = useState<TransactionKind>(values.kind);
   const [repeat, setRepeat] = useState<RepeatMode>("nao");
+  const [source, setSource] = useState(values.accountId);
+  const onCard = kind !== "transferencia" && source.startsWith("card:");
   const errors = state.fieldErrors ?? {};
   const isEdit = Boolean(values.id);
   const groups = categories.filter((group) => group.kind === kind);
@@ -118,16 +122,36 @@ export const TransactionForm = ({
       <div className="grid gap-4 sm:grid-cols-2">
         <SelectField
           name="accountId"
-          label={kind === "transferencia" ? "Sai da conta" : "Conta"}
-          defaultValue={values.accountId}
+          label={kind === "transferencia" ? "Sai da conta" : cards.length > 0 ? "Conta ou cartão" : "Conta"}
+          value={kind === "transferencia" && source.startsWith("card:") ? (accounts[0]?.id ?? "") : source}
+          onChange={(event) => setSource(event.target.value)}
           error={errors.accountId}
           required
         >
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
+          {kind !== "transferencia" && cards.length > 0 ? (
+            <>
+              <optgroup label="Contas">
+                {accounts.map((account) => (
+                  <option key={account.id} value={account.id}>
+                    {account.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Cartões de crédito">
+                {cards.map((card) => (
+                  <option key={card.id} value={`card:${card.id}`}>
+                    {card.name}
+                  </option>
+                ))}
+              </optgroup>
+            </>
+          ) : (
+            accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.name}
+              </option>
+            ))
+          )}
         </SelectField>
 
         {kind === "transferencia" ? (
@@ -168,10 +192,18 @@ export const TransactionForm = ({
         )}
       </div>
 
-      <label className="flex items-center gap-2.5 text-sm font-medium">
-        <input type="checkbox" name="paid" defaultChecked={values.paid} className="size-4 accent-[var(--primary)]" />
-        {kind === "receita" ? "Já recebi" : kind === "despesa" ? "Já paguei" : "Já foi feita"}
-      </label>
+      {onCard ? (
+        <p className="rounded-xl bg-muted px-3.5 py-2.5 text-sm text-muted-foreground">
+          {kind === "despesa"
+            ? "Compra no cartão: entra na fatura conforme o dia de fechamento e fica paga quando você pagar a fatura."
+            : "Estorno no cartão: abate o valor da fatura."}
+        </p>
+      ) : (
+        <label className="flex items-center gap-2.5 text-sm font-medium">
+          <input type="checkbox" name="paid" defaultChecked={values.paid} className="size-4 accent-[var(--primary)]" />
+          {kind === "receita" ? "Já recebi" : kind === "despesa" ? "Já paguei" : "Já foi feita"}
+        </label>
+      )}
 
       {!isEdit && kind !== "transferencia" && (
         <fieldset className="space-y-3 rounded-xl border p-4">

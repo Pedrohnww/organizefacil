@@ -29,7 +29,8 @@ export const transactionSchema = z
       }),
     date: z.string().refine(isISODate, "Informe uma data válida."),
     description: z.string().trim().min(1, "Descreva o lançamento.").max(120, "Use até 120 caracteres."),
-    accountId: z.uuid("Escolha a conta."),
+    /** Id da conta, ou "card:<id>" para compras no cartão de crédito. */
+    accountId: z.string().min(1, "Escolha a conta."),
     toAccountId: optionalUuid,
     categoryId: optionalUuid,
     paid: z
@@ -48,6 +49,12 @@ export const transactionSchema = z
     frequency: z.enum(["mensal", "semanal", "anual"]).default("mensal"),
   })
   .superRefine((data, ctx) => {
+    const isCard = data.accountId.startsWith("card:");
+    if (!z.uuid().safeParse(isCard ? data.accountId.slice(5) : data.accountId).success) {
+      ctx.addIssue({ code: "custom", path: ["accountId"], message: "Escolha a conta." });
+    } else if (isCard && data.kind === "transferencia") {
+      ctx.addIssue({ code: "custom", path: ["accountId"], message: "Transferências saem de uma conta, não do cartão." });
+    }
     if (data.kind === "transferencia") {
       if (!data.toAccountId) ctx.addIssue({ code: "custom", path: ["toAccountId"], message: "Escolha a conta de destino." });
       else if (data.toAccountId === data.accountId)
@@ -60,6 +67,10 @@ export const transactionSchema = z
   });
 
 export type TransactionInput = z.infer<typeof transactionSchema>;
+
+/** Separa o valor do campo "Conta" em conta ou cartão. */
+export const splitSource = (value: string) =>
+  value.startsWith("card:") ? { accountId: null, cardId: value.slice(5) } : { accountId: value, cardId: null };
 
 export const accountSchema = z.object({
   name: z.string().trim().min(1, "Dê um nome para a conta.").max(60, "Use até 60 caracteres."),
