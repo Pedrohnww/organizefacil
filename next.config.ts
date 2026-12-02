@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "4.5mb" },
   },
   partialPrefetching: true,
+  // Fontes das artes do Instagram, lidas do disco na hora de gerar a imagem.
+  outputFileTracingIncludes: { "/api/instagram/arte": ["./src/lib/instagram/fontes/*.ttf"] },
   turbopack: {
     rules: {
       "*.css": {
