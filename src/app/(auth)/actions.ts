@@ -1,7 +1,7 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { siteUrl } from "@/lib/site-url";
 import { friendlyAuthError } from "@/lib/auth-errors";
 import { safeNextPath } from "@/lib/routes";
 import { createClient } from "@/lib/supabase/server";
@@ -23,12 +23,6 @@ export type FormState = {
 };
 
 const TERMS_VERSION = "2026-12-01";
-
-const siteUrl = async () => {
-  if (process.env.NEXT_PUBLIC_SITE_URL) return process.env.NEXT_PUBLIC_SITE_URL;
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
-};
 
 const callbackUrl = async (next: string) =>
   `${await siteUrl()}/auth/callback?next=${encodeURIComponent(next)}`;
