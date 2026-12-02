@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
+import { publicSiteUrl } from "@/lib/public-site-url";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -10,7 +11,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(publicSiteUrl()),
   title: { default: "OrganizeFácil: organize suas finanças pessoais", template: "%s · OrganizeFácil" },
   description:
     "Pare de perder dinheiro sem perceber e veja sua evolução mês a mês. Teste grátis por 7 dias, sem cartão.",
