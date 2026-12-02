@@ -1,8 +1,12 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 export const createClient = async () => {
+  // O cliente do Supabase lê o relógio ao iniciar a sessão: marca a renderização como
+  // dinâmica antes, para o Next não tentar pré-renderizar com Date.now().
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient(

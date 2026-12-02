@@ -74,3 +74,32 @@ export const EvolutionChart = ({ data }: { data: Point[] }) => (
     </ResponsiveContainer>
   </div>
 );
+
+type WealthPoint = { label: string; netWorth: number; accumulated: number };
+
+/** Patrimônio (soma das contas) e economia acumulada mês a mês. */
+export const WealthChart = ({ data }: { data: WealthPoint[] }) => (
+  <div className="h-72 w-full">
+    <ResponsiveContainer width="100%" height="100%">
+      <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          width={64}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+          tickFormatter={(value: number) => compactBRL.format(value / 100)}
+        />
+        <Tooltip
+          formatter={(value, name) => [formatCents(Number(value)), name === "netWorth" ? "Patrimônio" : "Economia acumulada"]}
+          contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--foreground)" }}
+          labelStyle={{ color: "var(--foreground)", fontWeight: 600, textTransform: "capitalize" }}
+        />
+        <Legend formatter={(value) => (value === "netWorth" ? "Patrimônio" : "Economia acumulada")} wrapperStyle={{ fontSize: 13 }} />
+        <Line type="monotone" dataKey="netWorth" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+        <Line type="monotone" dataKey="accumulated" stroke="var(--warning)" strokeDasharray="5 4" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
+      </LineChart>
+    </ResponsiveContainer>
+  </div>
+);
