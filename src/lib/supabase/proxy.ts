@@ -68,7 +68,11 @@ export const updateSession = async (request: NextRequest) => {
           }
         : null,
     );
-    if (!access.canWrite) {
+    // O admin modera depoimentos mesmo sem assinatura própria.
+    const isAdminArea = pathname.startsWith("/app/admin/");
+    const isAdmin =
+      !access.canWrite && isAdminArea && (await supabase.rpc("is_admin")).data === true;
+    if (!access.canWrite && !isAdmin) {
       return NextResponse.json(
         { error: "Sua conta está em modo leitura. Assine para voltar a editar seus dados." },
         { status: 403 },

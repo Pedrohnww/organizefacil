@@ -12,6 +12,9 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
             <Logo />
           </Link>
           <nav className="flex items-center gap-1 sm:gap-2" aria-label="Principal">
+            <Button asChild variant="ghost" className="hidden md:inline-flex">
+              <Link href="/depoimentos">Depoimentos</Link>
+            </Button>
             <ThemeToggle />
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <Link href="/login">Entrar</Link>
@@ -29,6 +32,7 @@ export default function PublicLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <p>© 2026 OrganizeFácil</p>
           <nav className="flex gap-5" aria-label="Rodapé">
+            <Link href="/depoimentos" className="hover:text-foreground">Depoimentos</Link>
             <Link href="/termos" className="hover:text-foreground">Termos de uso</Link>
             <Link href="/privacidade" className="hover:text-foreground">Privacidade</Link>
           </nav>
