@@ -1,13 +1,13 @@
 "use client";
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { BadgeCheck, LogOut, ShieldCheck, Tags } from "lucide-react";
+import { BadgeCheck, ClipboardCheck, LogOut, MessageSquareQuote, ShieldCheck, Tags } from "lucide-react";
 import Link from "next/link";
 
 const itemClass =
   "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm outline-none data-[highlighted]:bg-muted";
 
-export const UserMenu = ({ name, email }: { name: string; email: string }) => {
+export const UserMenu = ({ name, email, isAdmin = false }: { name: string; email: string; isAdmin?: boolean }) => {
   const initials =
     name
       .split(" ")
@@ -50,6 +50,18 @@ export const UserMenu = ({ name, email }: { name: string; email: string }) => {
               <Tags className="size-4" aria-hidden /> Categorias
             </Link>
           </Dropdown.Item>
+          <Dropdown.Item asChild className={itemClass}>
+            <Link href="/app/depoimento">
+              <MessageSquareQuote className="size-4" aria-hidden /> Meu depoimento
+            </Link>
+          </Dropdown.Item>
+          {isAdmin && (
+            <Dropdown.Item asChild className={itemClass}>
+              <Link href="/app/admin/depoimentos">
+                <ClipboardCheck className="size-4" aria-hidden /> Moderar depoimentos
+              </Link>
+            </Dropdown.Item>
+          )}
           <Dropdown.Separator className="my-1 h-px bg-border" />
           <form action="/auth/sair" method="post">
             <Dropdown.Item asChild className={itemClass}>

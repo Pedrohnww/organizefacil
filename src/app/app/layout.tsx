@@ -13,7 +13,7 @@ const SessionBanner = async () => <AccessBanner access={(await getSession()).acc
 
 const SessionUserMenu = async () => {
   const session = await getSession();
-  return <UserMenu name={session.name} email={session.email} />;
+  return <UserMenu name={session.name} email={session.email} isAdmin={session.isAdmin} />;
 };
 
 export default function AppLayout({ children }: LayoutProps<"/app">) {
