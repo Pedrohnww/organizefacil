@@ -15,7 +15,7 @@ export const startCheckout = async () => {
   if (!mercadoPagoEnabled()) redirect(`${page}?erro=indisponivel`);
   const session = await getSession();
   const supabase = await createClient();
-  const { data: subscription } = await supabase.from("subscriptions").select("status, trial_ends_at").maybeSingle();
+  const { data: subscription } = await supabase.from("subscriptions").select("status, trial_ends_at").eq("user_id", session.userId).maybeSingle();
   if (subscription?.status === "active") redirect(page);
 
   const trialEnd = subscription?.status === "trialing" && subscription.trial_ends_at ? new Date(subscription.trial_ends_at) : null;
@@ -40,8 +40,13 @@ export const startCheckout = async () => {
 
 /** Cancela a renovação. O acesso continua até o fim do período já pago. */
 export const cancelSubscription = async () => {
+  const session = await getSession();
   const supabase = await createClient();
-  const { data: subscription } = await supabase.from("subscriptions").select("gateway_subscription_id").maybeSingle();
+  const { data: subscription } = await supabase
+    .from("subscriptions")
+    .select("gateway_subscription_id")
+    .eq("user_id", session.userId)
+    .maybeSingle();
   const id = subscription?.gateway_subscription_id;
   if (!id || !mercadoPagoEnabled()) redirect(`${page}?erro=cancelar`);
   try {

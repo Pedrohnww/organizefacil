@@ -18,6 +18,9 @@ export type AccessState = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Acesso do admin: completo, sem depender de teste ou assinatura. */
+export const ADMIN_ACCESS: AccessState = { canWrite: true, isTrial: false, trialDaysLeft: null, reason: "active", periodEnd: null };
+
 const graceDays = () => Number(process.env.PAST_DUE_GRACE_DAYS ?? 5);
 
 /**

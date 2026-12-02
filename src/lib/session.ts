@@ -1,7 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
-import { getAccessState } from "@/lib/subscription";
+import { ADMIN_ACCESS, getAccessState } from "@/lib/subscription";
 import { createClient } from "@/lib/supabase/server";
 
 /** Usuário logado + perfil + estado da assinatura, uma vez por requisição. */
@@ -13,10 +13,12 @@ export const getSession = cache(async () => {
 
   const [{ data: profile }, { data: subscription }] = await Promise.all([
     supabase.from("profiles").select("full_name, onboarding_done, is_admin").eq("id", claims.sub).maybeSingle(),
-    supabase.from("subscriptions").select("status, trial_ends_at, current_period_end").maybeSingle(),
+    supabase.from("subscriptions").select("status, trial_ends_at, current_period_end").eq("user_id", claims.sub).maybeSingle(),
   ]);
 
-  const access = getAccessState(
+  const isAdmin = profile?.is_admin ?? false;
+  // Admin sempre tem acesso completo, com ou sem assinatura própria (igual ao can_write() do banco).
+  const access = isAdmin ? ADMIN_ACCESS : getAccessState(
     subscription
       ? {
           status: subscription.status,
@@ -31,7 +33,7 @@ export const getSession = cache(async () => {
     email: String(claims.email ?? ""),
     name: profile?.full_name ?? "",
     onboardingDone: profile?.onboarding_done ?? false,
-    isAdmin: profile?.is_admin ?? false,
+    isAdmin,
     access,
   };
 });
