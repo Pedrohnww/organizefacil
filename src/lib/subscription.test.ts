@@ -38,3 +38,11 @@ describe("getAccessState", () => {
     expect(getAccessState(null, now).canWrite).toBe(false);
   });
 });
+
+describe("assinatura cancelada", () => {
+  it("continua editando até o fim do período pago", () => {
+    const state = getAccessState({ status: "canceled", trialEndsAt: null, currentPeriodEnd: days(10) }, now);
+    expect(state).toMatchObject({ canWrite: true, reason: "ending" });
+    expect(getAccessState({ status: "canceled", trialEndsAt: null, currentPeriodEnd: days(-1) }, now).canWrite).toBe(false);
+  });
+});

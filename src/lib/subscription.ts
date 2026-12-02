@@ -10,7 +10,10 @@ export type AccessState = {
   canWrite: boolean;
   isTrial: boolean;
   trialDaysLeft: number | null;
-  reason: "trial" | "active" | "grace" | "trial_ended" | "payment_overdue" | "canceled";
+  /** "ending": cancelou, mas ainda está no período que já pagou. */
+  reason: "trial" | "active" | "grace" | "ending" | "trial_ended" | "payment_overdue" | "canceled";
+  /** Até quando o acesso pago vale (assinatura ativa ou cancelada no fim do período). */
+  periodEnd?: string | null;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -44,7 +47,7 @@ export const getAccessState = (
   }
 
   if (status === "active") {
-    return { canWrite: true, isTrial: false, trialDaysLeft: null, reason: "active" };
+    return { canWrite: true, isTrial: false, trialDaysLeft: null, reason: "active", periodEnd: currentPeriodEnd };
   }
 
   if (status === "past_due") {
@@ -56,6 +59,10 @@ export const getAccessState = (
       trialDaysLeft: null,
       reason: inGrace ? "grace" : "payment_overdue",
     };
+  }
+
+  if (status === "canceled" && currentPeriodEnd && new Date(currentPeriodEnd).getTime() > now.getTime()) {
+    return { canWrite: true, isTrial: false, trialDaysLeft: null, reason: "ending", periodEnd: currentPeriodEnd };
   }
 
   return { canWrite: false, isTrial: false, trialDaysLeft: null, reason: "canceled" };
