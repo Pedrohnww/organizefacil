@@ -12,7 +12,7 @@ export const AccessBanner = ({ access }: { access: AccessState }) => {
           <Clock className="size-4" aria-hidden />
           {days === 1 ? "Último dia do seu teste grátis" : `Faltam ${days} dias do seu teste grátis`}
         </span>
-        <Link href="/assinar" className="font-semibold underline underline-offset-4">
+        <Link href="/app/assinatura" className="font-semibold underline underline-offset-4">
           Assinar agora
         </Link>
       </div>
@@ -23,7 +23,7 @@ export const AccessBanner = ({ access }: { access: AccessState }) => {
     return (
       <div role="status" className="bg-warning-soft px-4 py-2 text-center text-sm font-medium text-warning">
         Não conseguimos processar seu último pagamento.{" "}
-        <Link href="/app/configuracoes/assinatura" className="font-semibold underline underline-offset-4">
+        <Link href="/app/assinatura" className="font-semibold underline underline-offset-4">
           Atualize a forma de pagamento
         </Link>{" "}
         para não perder o acesso de edição.
@@ -42,7 +42,7 @@ export const AccessBanner = ({ access }: { access: AccessState }) => {
           <Lock className="size-4" aria-hidden />
           {text}
         </span>
-        <Link href="/assinar" className="font-semibold text-emerald-300 underline underline-offset-4">
+        <Link href="/app/assinatura" className="font-semibold text-emerald-300 underline underline-offset-4">
           Assine para continuar editando
         </Link>
       </div>
