@@ -1,7 +1,7 @@
 "use client";
 
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { LogOut, ShieldCheck, Tags } from "lucide-react";
+import { BadgeCheck, LogOut, ShieldCheck, Tags } from "lucide-react";
 import Link from "next/link";
 
 const itemClass =
@@ -35,6 +35,11 @@ export const UserMenu = ({ name, email }: { name: string; email: string }) => {
             <p className="truncate text-xs text-muted-foreground">{email}</p>
           </div>
           <Dropdown.Separator className="my-1 h-px bg-border" />
+          <Dropdown.Item asChild className={itemClass}>
+            <Link href="/app/assinatura">
+              <BadgeCheck className="size-4" aria-hidden /> Assinatura
+            </Link>
+          </Dropdown.Item>
           <Dropdown.Item asChild className={itemClass}>
             <Link href="/app/configuracoes/seguranca">
               <ShieldCheck className="size-4" aria-hidden /> Segurança e acesso

@@ -8,6 +8,6 @@ export const ReadOnlyNotice = () => (
     icon={Lock}
     title="Sua conta está em modo leitura"
     description="Seus dados continuam salvos. Assine para voltar a criar e editar."
-    action={<Button asChild><Link href="/assinar">Assinar</Link></Button>}
+    action={<Button asChild><Link href="/app/assinatura">Assinar</Link></Button>}
   />
 );
