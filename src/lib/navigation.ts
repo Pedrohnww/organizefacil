@@ -26,6 +26,6 @@ export const appNav: NavItem[] = [
   { href: "/app/metas", label: "Metas", icon: Target, ready: true },
   { href: "/app/dividas", label: "Dívidas", icon: Landmark, ready: true },
   { href: "/app/assinaturas-servicos", label: "Assinaturas", icon: Repeat, ready: true },
-  { href: "/app/relatorios", label: "Relatórios", icon: BarChart3, ready: false },
-  { href: "/app/evolucao", label: "Minha evolução", icon: TrendingUp, ready: false },
+  { href: "/app/relatorios", label: "Relatórios", icon: BarChart3, ready: true },
+  { href: "/app/evolucao", label: "Minha evolução", icon: TrendingUp, ready: true },
 ];
