@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { setTestimonialStatus } from "@/app/app/admin/depoimentos/actions";
+import { AdminTabs } from "@/components/admin/admin-tabs";
 import { Stars } from "@/components/testimonials/testimonial-card";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -122,6 +123,7 @@ export default function ModerationPage({ searchParams }: PageProps<"/app/admin/d
           </Link>
         }
       />
+      <AdminTabs current="/app/admin/depoimentos" />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <Moderation searchParams={searchParams} />
       </Suspense>

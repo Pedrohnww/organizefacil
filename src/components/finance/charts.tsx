@@ -1,6 +1,6 @@
 "use client";
 
-import { Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
+import { Bar, BarChart, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
 import { formatCents } from "@/lib/format";
 
 const compactBRL = new Intl.NumberFormat("pt-BR", { notation: "compact", style: "currency", currency: "BRL", maximumFractionDigits: 1 });
@@ -100,6 +100,35 @@ export const WealthChart = ({ data }: { data: WealthPoint[] }) => (
         <Line type="monotone" dataKey="netWorth" stroke="var(--primary)" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
         <Line type="monotone" dataKey="accumulated" stroke="var(--warning)" strokeDasharray="5 4" strokeWidth={2.5} dot={{ r: 3 }} isAnimationActive={false} />
       </LineChart>
+    </ResponsiveContainer>
+  </div>
+);
+
+type BarPoint = { label: string; value: number };
+
+/** Colunas simples para o painel do admin (cadastros por dia ou receita por mês). */
+export const SimpleBarChart = ({ data, money = false, name }: { data: BarPoint[]; money?: boolean; name: string }) => (
+  <div className="h-56 w-full" aria-hidden>
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+        <CartesianGrid stroke="var(--border)" vertical={false} />
+        <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={12} tick={{ fill: "var(--muted-foreground)", fontSize: 12 }} />
+        <YAxis
+          tickLine={false}
+          axisLine={false}
+          width={money ? 64 : 32}
+          allowDecimals={false}
+          tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
+          tickFormatter={(value: number) => (money ? compactBRL.format(value / 100) : String(value))}
+        />
+        <Tooltip
+          cursor={{ fill: "var(--muted)" }}
+          formatter={(value) => [money ? formatCents(Number(value)) : String(value), name]}
+          contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--foreground)" }}
+          labelStyle={{ color: "var(--foreground)", fontWeight: 600, textTransform: "capitalize" }}
+        />
+        <Bar dataKey="value" fill="var(--primary)" radius={[6, 6, 0, 0]} isAnimationActive={false} />
+      </BarChart>
     </ResponsiveContainer>
   </div>
 );
