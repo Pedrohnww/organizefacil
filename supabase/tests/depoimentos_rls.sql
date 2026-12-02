@@ -86,6 +86,7 @@ set local role anon;
 do $$
 begin
   assert (select count(*) from public.testimonials) = 2, 'visitante deveria ver 2 aprovados';
+  assert (select count(*) from public.testimonials where status = 'aprovado') = 2, 'visitante não consegue filtrar por status';
   begin
     perform user_id from public.testimonials;
     assert false, 'anônimo leu o user_id';
