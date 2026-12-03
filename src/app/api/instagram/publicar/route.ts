@@ -10,7 +10,9 @@ export const maxDuration = 300;
 /** Rotina diária (Vercel Cron, 12h de Brasília): publica o carrossel e o story do dia. */
 export const GET = async (request: NextRequest) => {
   const segredo = process.env.CRON_SECRET;
-  if (!segredo || request.headers.get("authorization") !== `Bearer ${segredo}`) {
+  // A Vercel manda o segredo no cabeçalho; para disparar à mão, dá para passar ?segredo=.
+  const enviado = request.headers.get("authorization") ?? `Bearer ${request.nextUrl.searchParams.get("segredo") ?? ""}`;
+  if (!segredo || enviado !== `Bearer ${segredo}`) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
   }
   // ?verificar=1 só confere se o token funciona e qual conta ele acessa. Não publica nada.
