@@ -47,3 +47,18 @@ for f in supabase/tests/*_rls.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f
 ## Marca
 
 Arquivos em `public/brand/`: `organizefacil-logo.svg` (completa), `organizefacil-simbolo.svg` (ícone de app e favicon) e `organizefacil-mono.svg` (monocromática). O componente `Logo` em `src/components/brand/logo.tsx` usa as cores do tema claro e escuro.
+
+## Instagram automático
+
+Todo dia às 12h (Brasília) a rotina da Vercel (`vercel.json` → `/api/instagram/publicar`) publica o carrossel e o story do dia e posta o comentário. O conteúdo de 30 dias fica em `src/lib/instagram/conteudo.ts` e as artes são geradas em `/api/instagram/arte`.
+
+Variáveis na Vercel:
+
+| Variável | Para quê |
+| --- | --- |
+| `INSTAGRAM_ACCESS_TOKEN` | Token gerado no app da Meta (só na primeira vez; depois ele é renovado sozinho e salvo no banco). |
+| `CRON_SECRET` | Senha que a Vercel manda para a rotina diária. |
+| `INSTAGRAM_PUBLICACAO` | `ligada` para publicar. Sem ela, a rotina não posta nada. |
+| `SUPABASE_SECRET_KEY` | Já usada pelo app. |
+
+A API do Instagram não fixa comentários: fixe pelo app.
