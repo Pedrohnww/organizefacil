@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { buscarUsuario } from "@/lib/instagram/api";
 import { publicacaoLigada, publicarDoDia } from "@/lib/instagram/publicar";
 import { publicSiteUrl } from "@/lib/public-site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -11,6 +12,17 @@ export const GET = async (request: NextRequest) => {
   const segredo = process.env.CRON_SECRET;
   if (!segredo || request.headers.get("authorization") !== `Bearer ${segredo}`) {
     return NextResponse.json({ error: "não autorizado" }, { status: 401 });
+  }
+  // ?verificar=1 só confere se o token funciona e qual conta ele acessa. Não publica nada.
+  if (request.nextUrl.searchParams.get("verificar") === "1") {
+    const token = process.env.INSTAGRAM_ACCESS_TOKEN;
+    if (!token) return NextResponse.json({ ok: false, error: "falta INSTAGRAM_ACCESS_TOKEN" }, { status: 503 });
+    try {
+      const { username } = await buscarUsuario(token);
+      return NextResponse.json({ ok: true, conta: username, publicacao: publicacaoLigada() ? "ligada" : "desligada" });
+    } catch (erro) {
+      return NextResponse.json({ ok: false, error: erro instanceof Error ? erro.message : "erro" }, { status: 502 });
+    }
   }
   if (!publicacaoLigada()) return NextResponse.json({ ok: true, publicacao: "desligada" });
   if (!process.env.SUPABASE_SECRET_KEY) return NextResponse.json({ error: "banco não configurado" }, { status: 503 });
