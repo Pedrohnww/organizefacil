@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { buscarUsuario } from "@/lib/instagram/api";
+import { buscarUsuario, ehTokenDoFacebook } from "@/lib/instagram/api";
 import { publicacaoLigada, publicarDoDia } from "@/lib/instagram/publicar";
 import { publicSiteUrl } from "@/lib/public-site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,9 +21,12 @@ export const GET = async (request: NextRequest) => {
     if (!token) return NextResponse.json({ ok: false, error: "falta INSTAGRAM_ACCESS_TOKEN" }, { status: 503 });
     try {
       const { username } = await buscarUsuario(token);
-      return NextResponse.json({ ok: true, conta: username, publicacao: publicacaoLigada() ? "ligada" : "desligada" });
+      return NextResponse.json({ ok: true, conta: username, tipoDeToken: ehTokenDoFacebook(token) ? "facebook" : "instagram", publicacao: publicacaoLigada() ? "ligada" : "desligada" });
     } catch (erro) {
-      return NextResponse.json({ ok: false, error: erro instanceof Error ? erro.message : "erro" }, { status: 502 });
+      return NextResponse.json(
+        { ok: false, tipoDeToken: ehTokenDoFacebook(token) ? "facebook" : "instagram", error: erro instanceof Error ? erro.message : "erro" },
+        { status: 502 },
+      );
     }
   }
   if (!publicacaoLigada()) return NextResponse.json({ ok: true, publicacao: "desligada" });

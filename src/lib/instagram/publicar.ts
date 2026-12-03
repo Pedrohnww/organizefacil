@@ -12,22 +12,42 @@ const RENOVAR_A_CADA_DIAS = 7;
 /** A publicação só acontece com INSTAGRAM_PUBLICACAO=ligada na Vercel. */
 export const publicacaoLigada = () => process.env.INSTAGRAM_PUBLICACAO === "ligada";
 
-/** Pega o token salvo (ou o da variável de ambiente, na primeira vez) e renova a cada 7 dias. */
+/**
+ * Escolhe o token que funciona: o renovado (salvo no banco) ou o da Vercel.
+ * Se o Pedro trocar o token na Vercel, o salvo deixa de valer e o novo assume.
+ * Renova a cada 7 dias.
+ */
 const obterToken = async (admin: SupabaseClient) => {
   const { data: salvo } = await admin.from("instagram_credenciais").select("access_token, renovado_em").eq("id", 1).maybeSingle();
-  const atual = (salvo?.access_token as string | undefined) ?? process.env.INSTAGRAM_ACCESS_TOKEN;
-  if (!atual) throw new Error("Falta o INSTAGRAM_ACCESS_TOKEN na Vercel");
+  const daVercel = process.env.INSTAGRAM_ACCESS_TOKEN;
+  const candidatos = [salvo?.access_token as string | undefined, daVercel].filter((t): t is string => Boolean(t));
+  if (!candidatos.length) throw new Error("Falta o INSTAGRAM_ACCESS_TOKEN na Vercel");
 
-  const idadeEmDias = salvo ? (Date.now() - new Date(salvo.renovado_em as string).getTime()) / 86_400_000 : Infinity;
-  if (idadeEmDias < RENOVAR_A_CADA_DIAS) return atual;
+  let atual: string | undefined;
+  let usuario: Awaited<ReturnType<typeof buscarUsuario>> | undefined;
+  let ultimoErro: unknown;
+  for (const candidato of candidatos) {
+    try {
+      usuario = await buscarUsuario(candidato);
+      atual = candidato;
+      break;
+    } catch (erro) {
+      ultimoErro = erro;
+    }
+  }
+  if (!atual || !usuario) throw ultimoErro instanceof Error ? ultimoErro : new Error("Token do Instagram inválido");
+
+  const ehOSalvo = atual === salvo?.access_token;
+  const idadeEmDias = ehOSalvo ? (Date.now() - new Date(salvo!.renovado_em as string).getTime()) / 86_400_000 : Infinity;
+  if (idadeEmDias < RENOVAR_A_CADA_DIAS) return { token: atual, usuario };
   try {
     const novo = await renovarToken(atual);
     await admin.from("instagram_credenciais").upsert({ id: 1, access_token: novo, renovado_em: new Date().toISOString() });
-    return novo;
+    return { token: novo, usuario };
   } catch (erro) {
     // Token com menos de 24 horas não pode ser renovado; segue com o atual e tenta amanhã.
     console.warn("instagram: renovação do token falhou", erro instanceof Error ? erro.message : erro);
-    return atual;
+    return { token: atual, usuario };
   }
 };
 
@@ -70,8 +90,7 @@ export const urlDaArte = (site: string, indice: number, tela: number | "story", 
 
 export const publicarDoDia = async (admin: SupabaseClient, site: string, agora = new Date()): Promise<Resultado[]> => {
   const dia = todayISO(agora);
-  const token = await obterToken(admin);
-  const usuario = await buscarUsuario(token);
+  const { token, usuario } = await obterToken(admin);
   const indice = await proximoIndice(admin, dia);
   const conteudo = diaPorIndice(indice);
   const resultados: Resultado[] = [];

@@ -1,18 +1,24 @@
 import "server-only";
 
 /**
- * Cliente mínimo da API do Instagram (login do Instagram, graph.instagram.com).
- * Permissões usadas: instagram_business_basic, instagram_business_content_publish
- * e instagram_business_manage_comments.
+ * Cliente mínimo da API do Instagram. Aceita os dois tipos de token da Meta:
+ * - "IG..." (login do Instagram): graph.instagram.com, permissões instagram_business_*.
+ * - "EAA..." (login do Facebook, conta ligada a uma Página): graph.facebook.com,
+ *   permissões instagram_basic, instagram_content_publish, instagram_manage_comments,
+ *   pages_show_list e pages_read_engagement.
  */
 
 const VERSAO = process.env.INSTAGRAM_API_VERSION ?? "v24.0";
-const BASE = `https://graph.instagram.com/${VERSAO}`;
+
+export const ehTokenDoFacebook = (token: string) => token.startsWith("EAA");
+
+const base = (token: string) =>
+  ehTokenDoFacebook(token) ? `https://graph.facebook.com/${VERSAO}` : `https://graph.instagram.com/${VERSAO}`;
 
 type Resposta = Record<string, unknown> & { id?: string; error?: { message?: string; code?: number } };
 
 const chamar = async (metodo: "GET" | "POST", caminho: string, token: string, parametros: Record<string, string> = {}) => {
-  const url = new URL(`${BASE}/${caminho}`);
+  const url = new URL(`${base(token)}/${caminho}`);
   const corpo = new URLSearchParams({ ...parametros, access_token: token });
   let resposta: Response;
   if (metodo === "GET") {
@@ -50,6 +56,14 @@ const publicarContainer = async (usuarioId: string, containerId: string, token: 
 };
 
 export const buscarUsuario = async (token: string) => {
+  if (ehTokenDoFacebook(token)) {
+    // Token do Facebook: a conta do Instagram vem da Página a que ela está ligada.
+    const { data } = await chamar("GET", "me/accounts", token, { fields: "instagram_business_account{id,username}" });
+    const paginas = (data ?? []) as { instagram_business_account?: { id?: string; username?: string } }[];
+    const conta = paginas.find((pagina) => pagina.instagram_business_account?.id)?.instagram_business_account;
+    if (!conta?.id) throw new Error("Nenhuma Página do Facebook com conta do Instagram ligada a este token");
+    return { id: conta.id, username: conta.username ?? "" };
+  }
   const dados = await chamar("GET", "me", token, { fields: "user_id,username" });
   const id = String(dados.user_id ?? dados.id ?? "");
   if (!id) throw new Error("Instagram não devolveu o id da conta");
@@ -86,11 +100,23 @@ export const comentar = async (mediaId: string, token: string, mensagem: string)
 
 /** Troca o token de longa duração por um novo, válido por mais 60 dias. */
 export const renovarToken = async (token: string) => {
-  const url = new URL("https://graph.instagram.com/refresh_access_token");
-  url.searchParams.set("grant_type", "ig_refresh_token");
-  url.searchParams.set("access_token", token);
+  let url: URL;
+  if (ehTokenDoFacebook(token)) {
+    const appId = process.env.META_APP_ID;
+    const appSecret = process.env.META_APP_SECRET;
+    if (!appId || !appSecret) throw new Error("Para renovar token do Facebook, falta META_APP_ID e META_APP_SECRET");
+    url = new URL(`https://graph.facebook.com/${VERSAO}/oauth/access_token`);
+    url.searchParams.set("grant_type", "fb_exchange_token");
+    url.searchParams.set("client_id", appId);
+    url.searchParams.set("client_secret", appSecret);
+    url.searchParams.set("fb_exchange_token", token);
+  } else {
+    url = new URL("https://graph.instagram.com/refresh_access_token");
+    url.searchParams.set("grant_type", "ig_refresh_token");
+    url.searchParams.set("access_token", token);
+  }
   const resposta = await fetch(url, { cache: "no-store" });
   const dados = (await resposta.json().catch(() => ({}))) as { access_token?: string; error?: { message?: string } };
-  if (!resposta.ok || !dados.access_token) throw new Error(`Instagram não renovou o token: ${dados.error?.message ?? resposta.status}`);
+  if (!resposta.ok || !dados.access_token) throw new Error(`Meta não renovou o token: ${dados.error?.message ?? resposta.status}`);
   return dados.access_token;
 };
