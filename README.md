@@ -56,7 +56,8 @@ Variáveis na Vercel:
 
 | Variável | Para quê |
 | --- | --- |
-| `INSTAGRAM_ACCESS_TOKEN` | Token gerado no app da Meta (só na primeira vez; depois ele é renovado sozinho e salvo no banco). |
+| `INSTAGRAM_ACCESS_TOKEN` | Token gerado no app da Meta, "IG..." (login do Instagram) ou "EAA..." (login do Facebook, conta ligada a uma Página). Depois ele é renovado sozinho e salvo no banco; trocar aqui substitui o salvo se ele parar de valer. |
+| `META_APP_ID` e `META_APP_SECRET` | Só para token "EAA...": necessários para renovar o token. |
 | `CRON_SECRET` | Senha que a Vercel manda para a rotina diária. |
 | `INSTAGRAM_PUBLICACAO` | `ligada` para publicar. Sem ela, a rotina não posta nada. |
 | `SUPABASE_SECRET_KEY` | Já usada pelo app. |
